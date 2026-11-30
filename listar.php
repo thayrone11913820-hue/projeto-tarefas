@@ -1,174 +1,85 @@
 
 <?php
-$status = "";
+require_once __DIR__ . '/config/database.php';
 
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $nome = trim($_POST["nome"]);
-    $mensagem = trim($_POST["mensagem"]);
-
-    try {
-        $pdo = new PDO(
-            "pgsql:host=localhost;port=5432;dbname=projeto_crud",
-            "postgres",
-            "123456"
-        );
-
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-        $sql = "INSERT INTO tarefas (nome, mensagem) VALUES (:nome, :mensagem)";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([
-            ":nome" => $nome,
-            ":mensagem" => $mensagem
-        ]);
-
-        $status = "Mensagem cadastrada com sucesso!";
-    } catch (PDOException $e) {
-        $status = "Erro ao salvar a mensagem.";
-    }
-}
+$sql = "SELECT id, nome, mensagem FROM tarefas ORDER BY id DESC";
+$stmt = $pdo->query($sql);
+$mensagens = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Connect+ | Contato</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connect+ | Mensagens cadastradas</title>
 
-<style>
-* {
-    box-sizing: border-box;
-}
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #050914, #101d35);
+            color: white;
+            padding: 40px;
+        }
 
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: linear-gradient(135deg, #050914, #101d35);
-    color: white;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
+        .container {
+            max-width: 800px;
+            margin: auto;
+        }
 
-.container {
-    background: #111c30;
-    width: 90%;
-    max-width: 500px;
-    padding: 35px;
-    border-radius: 18px;
-    border: 1px solid #263b5c;
-    box-shadow: 0 10px 35px #0008;
-}
+        .mensagem {
+            background: #111e33;
+            border: 1px solid #263d5c;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
 
-h1 {
-    color: #3998ff;
-    text-align: center;
-    margin-bottom: 10px;
-}
+        h1 {
+            color: #3295ff;
+        }
 
-.descricao {
-    text-align: center;
-    color: #aabbd2;
-    margin-bottom: 30px;
-}
-
-label {
-    display: block;
-    margin-bottom: 8px;
-    color: #dceaff;
-}
-
-input, textarea {
-    width: 100%;
-    padding: 13px;
-    margin-bottom: 20px;
-    background: #091426;
-    border: 1px solid #304866;
-    border-radius: 9px;
-    color: white;
-    font-size: 15px;
-    outline: none;
-}
-
-input:focus, textarea:focus {
-    border-color: #3998ff;
-}
-
-textarea {
-    resize: vertical;
-}
-
-button {
-    width: 100%;
-    padding: 14px;
-    background: #1677e8;
-    border: none;
-    border-radius: 9px;
-    color: white;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.3s;
-}
-
-button:hover {
-    background: #3998ff;
-    transform: translateY(-2px);
-}
-
-.status {
-    background: #123c31;
-    color: #7fffc5;
-    padding: 12px;
-    border-radius: 8px;
-    text-align: center;
-    margin-bottom: 20px;
-}
-
-a {
-    display: block;
-    text-align: center;
-    margin-top: 22px;
-    color: #3998ff;
-    text-decoration: none;
-}
-
-a:hover {
-    text-decoration: underline;
-}
-</style>
+        a {
+            color: #3295ff;
+            text-decoration: none;
+        }
+    </style>
 </head>
 
 <body>
+    <div class="container">
+        <h1>Connect+</h1>
+        <h2>Mensagens cadastradas</h2>
 
-<div class="container">
+        <?php if (count($mensagens) > 0): ?>
 
-    <h1>Connect+</h1>
-    <p class="descricao">Envie sua mensagem para nós</p>
+            <?php foreach ($mensagens as $mensagem): ?>
+                <div class="mensagem">
+                    <h3>
+                        <?= htmlspecialchars($mensagem['nome']) ?>
+                    </h3>
 
-    <?php if ($status !== ""): ?>
-        <div class="status">
-            <?= htmlspecialchars($status) ?>
-        </div>
-    <?php endif; ?>
-
-    <form method="POST" action="contato.php">
-
-        <label for="nome">Seu nome</label>
-        <input type="text" id="nome" name="nome" required>
-
-        <label for="mensagem">Sua mensagem</label>
-        <textarea id="mensagem" name="mensagem" rows="5" required></textarea>
-
-        <button type="submit">Enviar mensagem</button>
-
-    </form>
-
-    <a href="listar.php">Ver mensagens cadastradas</a>
-
+                    <p>
+                        <?= nl2br(htmlspecialchars($mensagem['mensagem'])) ?>
+                    </p><a href="editar.php?id=<?= $mensagem['id'] ?>"
+   style="display:inline-block; background:#1877e8; color:white;
+   padding:10px 18px; border-radius:6px; margin-top:10px;">
+   Editar
+</a>
+                
+<a href="excluir.php?id=<?= (int) $mensagem['id'] ?>"
+   onclick="return confirm('Tem certeza que deseja excluir esta mensagem?')"
+   style="display:inline-block; background:#dc3545; color:white; padding:10px 18px; border-radius:6px; margin-top:10px; text-decoration:none;">
+    Excluir
+</a>
 </div>
+            <?php endforeach; ?>
 
+        <?php else: ?>
+            <p>Nenhuma mensagem cadastrada.</p>
+        <?php endif; ?>
+
+        <a href="contato.php">Voltar para o formulário</a>
+    </div>
 </body>
 </html>

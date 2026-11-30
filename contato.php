@@ -7,12 +7,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $mensagem = trim($_POST["mensagem"]);
 
     try {
-        $pdo = new PDO(
-            "pgsql:host=localhost;port=5432;dbname=projeto_crud",
-            "postgres",
-            "123456"
-        );
-
+        
+   require_once __DIR__ . '/config/database.php';
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
         $sql = "INSERT INTO tarefas (nome, mensagem) VALUES (:nome, :mensagem)";
