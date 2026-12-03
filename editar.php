@@ -2,46 +2,56 @@
 <?php
 require_once __DIR__ . '/config/database.php';
 
-$id = $_GET['id'] ?? null;
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
-if (!$id || !filter_var($id, FILTER_VALIDATE_INT)) {
-    die("Mensagem não encontrada.");
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 }
 
-$status = "";
-
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $nome = trim($_POST["nome"]);
-    $mensagem = trim($_POST["mensagem"]);
-
-    try {
-        $sql = "UPDATE tarefas
-                SET nome = :nome, mensagem = :mensagem
-                WHERE id = :id";
-
-        $stmt = $pdo->prepare($sql);
-
-        $stmt->execute([
-            ":nome" => $nome,
-            ":mensagem" => $mensagem,
-            ":id" => $id
-        ]);
-
-        header("Location: listar.php");
-        exit;
-
-    } catch (PDOException $e) {
-        $status = "Erro ao atualizar mensagem.";
-    }
+if (!$id) {
+    header('Location: listar.php');
+    exit;
 }
 
-$stmt = $pdo->prepare("SELECT * FROM tarefas WHERE id = :id");
-$stmt->execute([":id" => $id]);
+// Buscar a tarefa
+$stmt = $pdo->prepare(
+    'SELECT id, nome, mensagem FROM tarefas WHERE id = :id'
+);
+$stmt->execute([':id' => $id]);
 
 $tarefa = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$tarefa) {
-    die("Mensagem não encontrada.");
+    header('Location: listar.php');
+    exit;
+}
+
+$status = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $nome = trim($_POST['nome'] ?? '');
+    $mensagem = trim($_POST['mensagem'] ?? '');
+
+    if ($nome === '' || $mensagem === '') {
+        $status = 'Preencha todos os campos.';
+        $tarefa['nome'] = $nome;
+        $tarefa['mensagem'] = $mensagem;
+    } else {
+        $sql = 'UPDATE tarefas
+                SET nome = :nome, mensagem = :mensagem
+                WHERE id = :id';
+
+        $stmt = $pdo->prepare($sql);
+
+        $stmt->execute([
+            ':nome' => $nome,
+            ':mensagem' => $mensagem,
+            ':id' => $id
+        ]);
+
+        header('Location: listar.php');
+        exit;
+    }
 }
 ?>
 
@@ -49,35 +59,38 @@ if (!$tarefa) {
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Editar mensagem | Connect+</title>
+    <title>Editar tarefa</title>
 </head>
 <body>
 
-<h1>Editar mensagem</h1>
+    <h1>Editar tarefa</h1>
 
-<?php if ($status !== ""): ?>
-    <p><?= htmlspecialchars($status) ?></p>
-<?php endif; ?>
+    <?php if ($status !== ''): ?>
+        <p><?= htmlspecialchars($status) ?></p>
+    <?php endif; ?>
 
-<form method="POST">
-    <label>Nome:</label>
-    <input type="text" name="nome"
-        value="<?= htmlspecialchars($tarefa['nome']) ?>"
-        required>
+    <form method="POST">
+        <input type="hidden" name="id"
+               value="<?= htmlspecialchars((string)$id) ?>">
 
-    <br><br>
+        <label>Nome:</label>
+        <input type="text" name="nome"
+               value="<?= htmlspecialchars($tarefa['nome']) ?>"
+               required>
 
-    <label>Mensagem:</label>
-    <textarea name="mensagem" required><?= htmlspecialchars($tarefa['mensagem']) ?></textarea>
+        <br><br>
 
-    <br><br>
+        <label>Mensagem:</label>
+        <textarea name="mensagem" required><?= htmlspecialchars($tarefa['mensagem']) ?></textarea>
 
-    <button type="submit">Salvar alterações</button>
-</form>
+        <br><br>
 
-<br>
+        <button type="submit">Salvar alterações</button>
+    </form>
 
-<a href="listar.php">Voltar para mensagens</a>
+    <br>
+
+    <a href="listar.php">Voltar</a>
 
 </body>
 </html>

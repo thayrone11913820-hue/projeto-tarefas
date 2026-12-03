@@ -2,15 +2,28 @@
 <?php
 require_once __DIR__ . '/config/database.php';
 
-if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
-    die("ID inválido.");
+// Verificar se a requisição é POST
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: listar.php');
+    exit;
 }
 
-$id = (int) $_GET['id'];
+// Receber e validar o ID
+$id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 
+if (!$id) {
+    header('Location: listar.php');
+    exit;
+}
+
+// Excluir a tarefa
 $sql = "DELETE FROM tarefas WHERE id = :id";
-$stmt = $pdo->prepare($sql);
-$stmt->execute([':id' => $id]);
 
-header("Location: listar.php");
+$stmt = $pdo->prepare($sql);
+$stmt->execute([
+    ':id' => $id
+]);
+
+// Voltar para a listagem
+header('Location: listar.php');
 exit;

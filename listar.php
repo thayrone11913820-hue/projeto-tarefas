@@ -67,11 +67,19 @@ $mensagens = $stmt->fetchAll(PDO::FETCH_ASSOC);
    Editar
 </a>
                 
-<a href="excluir.php?id=<?= (int) $mensagem['id'] ?>"
-   onclick="return confirm('Tem certeza que deseja excluir esta mensagem?')"
-   style="display:inline-block; background:#dc3545; color:white; padding:10px 18px; border-radius:6px; margin-top:10px; text-decoration:none;">
-    Excluir
-</a>
+<form action="excluir.php" method="POST"
+      onsubmit="return confirm('Tem certeza que deseja excluir esta mensagem?');">
+
+    <input type="hidden" name="id"
+           value="<?= (int) $mensagem['id'] ?>">
+
+    <button type="submit"
+            style="background:#dc3545; color:white; padding:10px 18px; border-radius:6px; margin-top:10px;">
+        Excluir
+    </button>
+
+</form>
+
 </div>
             <?php endforeach; ?>
 
